@@ -1,0 +1,172 @@
+G36 TH6 test programs (one RAM image per test).
+Load: open datapath_cir > double-click ram_word > right-click the RAM > Load Image > pick the .hex.
+Then hold RST = 1 and tick the clock twice, set RST = 0, and run until HALT stops the clock.
+
+01_NOP
+    0000   NOP
+    0000   NOP
+    0000   NOP
+    0000   NOP
+    0800   HLT
+  expect: R0=0000 R1=0000 R2=0000 R3=0000 R4=0000 R5=0000 R6=0000 R7=0000 PC=000A
+
+02_HLT
+    0800   HLT
+    0000   NOP
+    0000   NOP
+  expect: R0=0000 R1=0000 R2=0000 R3=0000 R4=0000 R5=0000 R6=0000 R7=0000 PC=0002
+
+03_MOV
+  preset first (Poke tool): R3=BEEF, R5=1234
+    1260   MOV R2, R3
+    1440   MOV R4, R2
+    15A0   MOV R5, R5
+    10A0   MOV R0, R5
+    0800   HLT
+  expect: R0=1234 R1=0000 R2=BEEF R3=BEEF R4=BEEF R5=1234 R6=0000 R7=0000 PC=000A
+
+04_LIL
+    1912   LIL R1, 0x12
+    1FFF   LIL R7, 0xFF
+    1A80   LIL R2, 0x80
+    1320   MOV R3, R1
+    0800   HLT
+  expect: R0=0000 R1=0012 R2=0080 R3=0012 R4=0000 R5=0000 R6=0000 R7=00FF PC=000A
+
+05_LIH
+    1934   LIL R1, 0x34
+    2112   LIH R1, 0x12
+    22AB   LIH R2, 0xAB
+    1BCD   LIL R3, 0xCD
+    23FF   LIH R3, 0xFF
+    1B01                  LIL R3, 0x01
+    1CFF   LIL R4, 0xFF
+    2400   LIH R4, 0x00
+    2780   LIH R7, 0x80
+    0800   HLT
+  expect: R0=0000 R1=1234 R2=AB00 R3=0001 R4=00FF R5=0000 R6=0000 R7=8000 PC=0014
+
+06_ADD
+    19FF   LIL R1, 0xFF
+    217F   LIH R1, 0x7F
+    1A01   LIL R2, 1
+    4B28   ADD R3, R1, R2
+    1CFF                  LIL R4, 0xFF
+    24FF   LIH R4, 0xFF
+    4D88   ADD R5, R4, R2
+    4E48   ADD R6, R2, R2
+    4924   ADD R1, R1, R1
+    0800   HLT
+  expect: R0=0000 R1=FFFE R2=0001 R3=8000 R4=FFFF R5=0000 R6=0002 R7=0000 PC=0014
+
+07_SUB
+    1903   LIL R1, 3
+    1A05   LIL R2, 5
+    5328   SUB R3, R1, R2
+    5444   SUB R4, R2, R1
+    1D00   LIL R5, 0
+    2580   LIH R5, 0x80
+    1E01                  LIL R6, 1
+    55B8   SUB R5, R5, R6
+    5124   SUB R1, R1, R1
+    0800   HLT
+  expect: R0=0000 R1=0000 R2=0005 R3=FFFE R4=0002 R5=7FFF R6=0001 R7=0000 PC=0014
+
+08_ADDI
+    1905   LIL R1, 5
+    59FF   ADDI R1, -1
+    597F   ADDI R1, 0x7F
+    5980   ADDI R1, 0x80
+    1A00   LIL R2, 0
+    5AFF   ADDI R2, -1
+    1BFF                   LIL R3, 0xFF
+    237F   LIH R3, 0x7F
+    5B01   ADDI R3, 1
+    0800   HLT
+  expect: R0=0000 R1=0003 R2=FFFF R3=8000 R4=0000 R5=0000 R6=0000 R7=0000 PC=0014
+
+09_AND
+    19F0   LIL R1, 0xF0
+    21F0   LIH R1, 0xF0
+    1A3C   LIL R2, 0x3C
+    223C   LIH R2, 0x3C
+    6B28   AND R3, R1, R2
+    6C20   AND R4, R1, R0
+    0800   HLT
+  expect: R0=0000 R1=F0F0 R2=3C3C R3=3030 R4=0000 R5=0000 R6=0000 R7=0000 PC=000E
+
+10_OR
+    19F0   LIL R1, 0xF0
+    21F0   LIH R1, 0xF0
+    1A3C   LIL R2, 0x3C
+    223C   LIH R2, 0x3C
+    7428   OR R4, R1, R2
+    7524   OR R5, R1, R1
+    0800   HLT
+  expect: R0=0000 R1=F0F0 R2=3C3C R3=0000 R4=FCFC R5=F0F0 R6=0000 R7=0000 PC=000E
+
+11_XOR
+    19F0   LIL R1, 0xF0
+    21F0   LIH R1, 0xF0
+    1A3C   LIL R2, 0x3C
+    223C   LIH R2, 0x3C
+    7D28   XOR R5, R1, R2
+    7E48   XOR R6, R2, R2
+    7928   XOR R1, R1, R2
+    0800   HLT
+  expect: R0=0000 R1=CCCC R2=3C3C R3=0000 R4=0000 R5=CCCC R6=0000 R7=0000 PC=0010
+
+12_NOT
+    1905   LIL R1, 5
+    8220   NOT R2, R1
+    8360   NOT R3, R3
+    8120   NOT R1, R1
+    0800   HLT
+  expect: R0=0000 R1=FFFA R2=FFFA R3=FFFF R4=0000 R5=0000 R6=0000 R7=0000 PC=000A
+
+13_SHL
+    1905   LIL R1, 5
+    8903   SHL R1, 3
+    1A01   LIL R2, 1
+    8A0F   SHL R2, 15
+    1BFF   LIL R3, 0xFF
+    8B10   SHL R3, 16
+    1C34                  LIL R4, 0x34
+    2412   LIH R4, 0x12
+    8C00   SHL R4, 0
+    1D81   LIL R5, 0x81
+    8D08   SHL R5, 8
+    0800   HLT
+  expect: R0=0000 R1=0028 R2=8000 R3=0000 R4=1234 R5=8100 R6=0000 R7=0000 PC=0018
+
+14_SHR
+    1901   LIL R1, 1
+    2180   LIH R1, 0x80
+    9101   SHR R1, 1
+    1A00   LIL R2, 0
+    2280   LIH R2, 0x80
+    920F   SHR R2, 15
+    1BFF                  LIL R3, 0xFF
+    23FF   LIH R3, 0xFF
+    9310   SHR R3, 16
+    1CFF   LIL R4, 0xFF
+    24FF   LIH R4, 0xFF
+    9404   SHR R4, 4
+    0800   HLT
+  expect: R0=0000 R1=4000 R2=0001 R3=0000 R4=0FFF R5=0000 R6=0000 R7=0000 PC=001A
+
+15_SLT
+    19FF   LIL R1, 0xFF
+    21FF   LIH R1, 0xFF
+    1A01   LIL R2, 1
+    9B28   SLT R3, R1, R2
+    9C44   SLT R4, R2, R1
+    9D48                  SLT R5, R2, R2
+    1E00   LIL R6, 0
+    2680   LIH R6, 0x80
+    1FFF   LIL R7, 0xFF
+    277F   LIH R7, 0x7F
+    98DC                  SLT R0, R6, R7
+    9EF8   SLT R6, R7, R6
+    0800   HLT
+  expect: R0=0001 R1=FFFF R2=0001 R3=0001 R4=0000 R5=0000 R6=0000 R7=7FFF PC=001A
